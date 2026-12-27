@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Paisa Gela Kuthe? 😂😥{% endblock %}
+
+{% block head_extra %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+  <h1 class="text-3xl font-semibold mb-2">Your Personal Income &amp; Expense Tracker 💸</h1>
+  <p class="text-slate-400 mb-6">
+    Track money coming in and going out, and see your net cash flow.
+  </p>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <section class="lg:col-span-2 rounded-2xl border border-slate-800 bg-slate-900 p-4">
+      <h2 class="text-lg font-semibold mb-3">Filters</h2>
+      <form method="get" action="{{ url_for('index') }}" class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end pr-5">
+        <label class="text-sm">
+          <span class="block mb-1 text-slate-300">Date</span>
+          <input type="date" name="start" value="{{ start }}"
+                 class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-slate-100" />
+        </label>
+        <label class="text-sm md:col-span-2">
+          <span class="block mb-1 text-slate-300">Category</span>
+          <select name="category"
+                  class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-slate-100">
+            <option value="">All</option>
+            <optgroup label="Expenses">
+            {% for category in categories %}
+              <option value="expense:{{ category }}" {% if selected_category == 'expense:' ~ category %}selected{% endif %}>{{ category }}</option>
+            {% endfor %}
+            </optgroup>
+            <optgroup label="Income">
+            {% for category in income_categories %}
+              <option value="income:{{ category }}" {% if selected_category == 'income:' ~ category %}selected{% endif %}>{{ category }}</option>
+            {% endfor %}
+            </optgroup>
+          </select>
+        </label>
+        <div class="flex gap-2">
+          <button class="rounded-xl bg-brand/20 hover:bg-brand/30 text-brand px-4 py-2 border border-brand/30" type="submit">Apply</button>
+          <a class="rounded-xl bg-slate-800 hover:bg-slate-700 px-4 py-2 border border-slate-700"
+             href="{{ url_for('index') }}">Reset</a>
+        </div>
+      </form>
+
+      {% if filter_applied %}
+      <section class="mt-4 rounded-xl border border-brand/30 bg-slate-950/60 p-4" aria-live="polite">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-semibold text-slate-100">Filtered Results</h3>
+          <span class="text-sm text-slate-400">
+            {{ transactions|length }} matching transaction{% if transactions|length != 1 %}s{% endif %}
+          </span>
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div class="rounded-lg border border-brand/20 bg-slate-900 p-3">
+            <p class="text-xs text-slate-400">Income</p>
+            <p class="mt-1 font-semibold text-rose-200">₹{{ "%.2f"|format(income_total) }}</p>
+          </div>
+          <div class="rounded-lg border border-rose-900 bg-slate-900 p-3">
+            <p class="text-xs text-slate-400">Expenses</p>
+            <p class="mt-1 font-semibold text-rose-300">₹{{ "%.2f"|format(expense_total) }}</p>
+          </div>
+          <div class="rounded-lg border border-slate-700 bg-slate-900 p-3">
+            <p class="text-xs text-slate-400">Net cash flow</p>
+            <p class="mt-1 font-semibold {% if balance >= 0 %}text-rose-200{% else %}text-rose-400{% endif %}">
+              ₹{{ "%.2f"|format(balance) }}
+            </p>
+          </div>
+        </div>
+      </section>
+      {% endif %}
+
+      <div class="mt-4 flex flex-wrap gap-4">
+        <a class="text-xs text-slate-400 hover:text-brand underline"
+           href="{{ url_for('export_csv', type='expense', start=start, end=end, category=selected_category) }}">Export expenses CSV</a>
+        <a class="text-xs text-rose-200 hover:text-rose-100 underline"
+           href="{{ url_for('export_csv', type='income', start=start, end=end, category=selected_category) }}">Export income CSV</a>
+      </div>
+    </section>
+
+    <div class="space-y-4">
+      <section class="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+        <h2 class="text-lg font-semibold mb-3">Add Expense</h2>
+        <form method="post" action="{{ url_for('index') }}" class="space-y-3">
+          <input type="hidden" name="type" value="expense" />
+          <label class="block text-sm">
+            <span class="mb-1 block text-slate-300">Description</span>
+            <input name="description" placeholder="e.g., Groceries" required
+                   class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-slate-100" />
+          </label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block text-sm">
+              <span class="mb-1 block text-slate-300">Amount (₹)</span>
+              <input type="number" name="amount" step="0.01" min="0.01" placeholder="25.00" required
+                     class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-slate-100" />
+            </label>
+            <label class="block text-sm">
+              <span class="mb-1 block text-slate-300">Date</span>
+              <input type="date" name="date" value="{{ today }}" required
+                     class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-slate-100" />
+            </label>
+          </div>
+          <label class="block text-sm">
+            <span class="mb-1 block text-slate-300">Category</span>
+            <select name="category"
+                    class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-slate-100">
+              {% for category in categories %}
+                <option value="{{ category }}">{{ category }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button class="w-full rounded-xl bg-brand/20 hover:bg-brand/30 text-brand px-4 py-2 border border-brand/30" type="submit">
+            Add Expense
+          </button>
+        </form>
+      </section>
+
+      <section class="rounded-2xl border border-brand/30 bg-slate-900 p-4">
+        <h2 class="text-lg font-semibold mb-3 text-rose-200">Add Income</h2>
+        <form method="post" action="{{ url_for('index') }}" class="space-y-3">
+          <input type="hidden" name="type" value="income" />
+          <label class="block text-sm">
+            <span class="mb-1 block text-slate-300">Description</span>
+            <input name="description" placeholder="e.g., Monthly salary" required
+                   class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-slate-100" />
+          </label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block text-sm">
+              <span class="mb-1 block text-slate-300">Amount (₹)</span>
+              <input type="number" name="amount" step="0.01" min="0.01" placeholder="25000.00" required
+                     class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-slate-100" />
+            </label>
+            <label class="block text-sm">
+              <span class="mb-1 block text-slate-300">Date</span>
+              <input type="date" name="date" value="{{ today }}" required
+                     class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-slate-100" />
+            </label>
+          </div>
+          <label class="block text-sm">
+            <span class="mb-1 block text-slate-300">Income source</span>
+            <select name="category"
+                    class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-slate-100">
+              {% for category in income_categories %}
+                <option value="{{ category }}">{{ category }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button class="w-full rounded-xl bg-brand/10 hover:bg-brand/20 text-rose-200 px-4 py-2 border border-brand/30" type="submit">
+            Add Income
+          </button>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <section class="rounded-2xl border border-slate-800 bg-slate-900">
+    <div class="px-4 py-3 border-b border-slate-800">
+      <h2 class="text-lg font-semibold">Transactions</h2>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead class="text-slate-300 bg-slate-800/50">
+          <tr>
+            <th class="text-left px-4 py-3">Date</th>
+            <th class="text-left px-4 py-3">Type</th>
+            <th class="text-left px-4 py-3">Description</th>
+            <th class="text-left px-4 py-3">Category</th>
+            <th class="text-right px-4 py-3">Amount</th>
+            <th class="px-4 py-3"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for transaction in transactions %}
+            <tr class="border-t border-slate-800 hover:bg-slate-800/30">
+              <td class="px-4 py-2">{{ transaction.expense_date|display_transaction_date }}</td>
+              <td class="px-4 py-2 {% if transaction.transaction_type == 'income' %}text-rose-200{% else %}text-rose-300{% endif %}">
+                {{ transaction.transaction_type|capitalize }}
+              </td>
+              <td class="px-4 py-2">{{ transaction.description }}</td>
+              <td class="px-4 py-2">{{ transaction.category }}</td>
+              <td class="px-4 py-2 text-right {% if transaction.transaction_type == 'income' %}text-rose-200{% else %}text-rose-300{% endif %}">
+                {% if transaction.transaction_type == 'income' %}+{% else %}−{% endif %}₹{{ "%.2f"|format(transaction.amount) }}
+              </td>
+              <td class="px-4 py-2 text-right space-x-2">
+                <a href="{{ url_for('edit_transaction', transaction_type=transaction.transaction_type, transaction_id=transaction.id) }}"
+                   class="text-brand hover:text-rose-200 text-xs border border-brand/30 px-3 py-1 rounded-lg">Edit</a>
+                <form method="post" action="{{ url_for('delete_transaction', transaction_type=transaction.transaction_type, transaction_id=transaction.id) }}" class="inline"
+                      onsubmit="return confirm('Delete this {{ transaction.transaction_type }}?');">
+                  <button class="text-rose-300 hover:text-rose-200 text-xs border border-rose-400/30 px-3 py-1 rounded-lg" type="submit">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="6" class="px-4 py-6 text-center text-slate-400">
+                No transactions match these filters. Add an expense or income above.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+      <h3 class="font-semibold mb-2">Expenses by Category</h3>
+      <canvas id="catChart" height="140"></canvas>
+    </div>
+    <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+      <h3 class="font-semibold mb-2">Spending Over Time</h3>
+      <canvas id="dayChart" height="140"></canvas>
+    </div>
+  </section>
+{% endblock %}
+
+{% block body_end %}
+  <script>
+    const chartCategories = {{ chart_categories | tojson }};
+    const chartCategoryTotals = {{ chart_category_totals | tojson }};
+    const chartDays = {{ chart_days | tojson }};
+    const chartDayTotals = {{ chart_day_totals | tojson }};
+
+    new Chart(document.getElementById("catChart"), {
+      type: "doughnut",
+      data: { labels: chartCategories, datasets: [{ data: chartCategoryTotals, backgroundColor: ["#e05a76", "#bb3e62", "#902a4c", "#f08aa1", "#6f1c3c", "#ca7591"] }] },
+      options: { plugins: { legend: { labels: { color: "#f9c6d3" } } } }
+    });
+    new Chart(document.getElementById("dayChart"), {
+      type: "line",
+      data: { labels: chartDays, datasets: [{ label: "Amount (₹)", data: chartDayTotals, borderColor: "#e05a76", backgroundColor: "rgba(224, 90, 118, 0.18)", fill: true }] },
+      options: { scales: { x: { ticks: { color: "#e6a3b6" } }, y: { ticks: { color: "#e6a3b6" } } }, plugins: { legend: { labels: { color: "#f9c6d3" } } } }
+    });
+  </script>
+{% endblock %}

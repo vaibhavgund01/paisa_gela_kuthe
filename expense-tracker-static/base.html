@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}Paisa Gela Kuthe? 😂😥{% endblock %}</title>
+
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              brand: { DEFAULT: "#e05a76" },
+              slate: {
+                50: "#fff5f7",
+                100: "#ffe7ed",
+                200: "#f9c6d3",
+                300: "#e6a3b6",
+                400: "#c88399",
+                500: "#a6637d",
+                600: "#81435f",
+                700: "#642d48",
+                800: "#451b32",
+                900: "#2d0d20",
+                950: "#1c0713",
+              },
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      .flash-message {
+        transition: opacity 250ms ease, transform 250ms ease;
+      }
+
+      .flash-message.is-hiding {
+        opacity: 0;
+        transform: translateY(-0.5rem);
+      }
+
+      :focus-visible {
+        outline: 2px solid #e05a76;
+        outline-offset: 2px;
+      }
+
+      .congratulations-toast {
+        position: fixed;
+        z-index: 70;
+        left: 50%;
+        bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        max-width: min(90vw, 26rem);
+        padding: 0.875rem 1.25rem;
+        border: 1px solid rgba(52, 211, 153, 0.55);
+        border-radius: 1rem;
+        background: linear-gradient(135deg, #065f46, #052e16);
+        color: #d1fae5;
+        font-weight: 600;
+        box-shadow: 0 14px 36px rgba(6, 95, 70, 0.4);
+        pointer-events: none;
+        animation: congratulations-rise 4s ease both;
+      }
+
+      .income-celebration {
+        position: fixed;
+        z-index: 60;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+
+      .expense-celebration {
+        position: fixed;
+        z-index: 60;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+
+      .expense-celebration::before {
+        position: absolute;
+        bottom: -16rem;
+        left: 50%;
+        width: min(100vw, 56rem);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(224, 90, 118, 0.32), rgba(224, 90, 118, 0) 68%);
+        content: "";
+        transform: translateX(-50%);
+        animation: expense-blast 900ms ease-out both;
+      }
+
+      .expense-flying-item {
+        position: absolute;
+        bottom: -2rem;
+        left: var(--expense-left);
+        font-size: clamp(2rem, 4vw, 3.75rem);
+        line-height: 1;
+        filter: drop-shadow(0 0 0.75rem rgba(224, 90, 118, 0.4));
+        animation: expense-flight var(--expense-duration) cubic-bezier(0.16, 0.7, 0.28, 1) var(--expense-delay) both;
+      }
+
+      .income-celebration::before {
+        position: absolute;
+        bottom: -16rem;
+        left: 50%;
+        width: min(100vw, 56rem);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(52, 211, 153, 0.32), rgba(52, 211, 153, 0) 68%);
+        content: "";
+        transform: translateX(-50%);
+        animation: celebration-burst 900ms ease-out both;
+      }
+
+      .confetti-piece {
+        position: absolute;
+        bottom: -1rem;
+        left: var(--confetti-left);
+        width: 0.5rem;
+        height: 0.8rem;
+        border-radius: 2px;
+        background: var(--confetti-color);
+        animation: confetti-flight var(--confetti-duration) cubic-bezier(0.15, 0.65, 0.3, 1) var(--confetti-delay) both;
+      }
+
+      .confetti-piece.confetti-dot {
+        width: 0.55rem;
+        height: 0.55rem;
+        border-radius: 50%;
+      }
+
+      .celebration-popper {
+        position: absolute;
+        bottom: -1rem;
+        font-size: clamp(2.5rem, 5vw, 4rem);
+        animation: popper-launch 3s cubic-bezier(0.15, 0.65, 0.3, 1) both;
+        filter: drop-shadow(0 0 1rem rgba(52, 211, 153, 0.45));
+      }
+
+      .celebration-popper.left {
+        left: 9%;
+        --popper-drift: -12vw;
+        --popper-spin: -480deg;
+      }
+
+      .celebration-popper.right {
+        right: 9%;
+        --popper-drift: 12vw;
+        --popper-spin: 480deg;
+        animation-delay: 120ms;
+      }
+
+      @keyframes celebration-burst {
+        0% {
+          opacity: 0;
+          transform: translateX(-50%) scale(0.35);
+        }
+        35% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 0;
+          transform: translateX(-50%) scale(1.2);
+        }
+      }
+
+      @keyframes expense-blast {
+        0% {
+          opacity: 0;
+          transform: translateX(-50%) scale(0.3);
+        }
+        35% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 0;
+          transform: translateX(-50%) scale(1.2);
+        }
+      }
+
+      @keyframes expense-flight {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 18vh, 0) rotate(-30deg) scale(0.45);
+        }
+        12% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) rotate(0) scale(1.1);
+        }
+        55% {
+          opacity: 1;
+          transform: translate3d(var(--expense-cross), -48vh, 0) rotate(220deg) scale(1);
+        }
+        100% {
+          opacity: 0;
+          transform: translate3d(var(--expense-drift), -112vh, 0) rotate(var(--expense-spin)) scale(0.72);
+        }
+      }
+
+      @keyframes confetti-flight {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 1rem, 0) rotate(0deg);
+        }
+        10% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 0;
+          transform: translate3d(var(--confetti-drift), -110vh, 0) rotate(var(--confetti-spin));
+        }
+      }
+
+      @keyframes popper-launch {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 22vh, 0) scale(0.25) rotate(0);
+        }
+        15% {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1.1) rotate(8deg);
+        }
+        100% {
+          opacity: 0;
+          transform: translate3d(var(--popper-drift), -110vh, 0) scale(0.8) rotate(var(--popper-spin));
+        }
+      }
+
+      .congratulations-toast::after {
+        position: absolute;
+        top: -0.75rem;
+        right: -0.35rem;
+        color: #6ee7b7;
+        content: "✦";
+        font-size: 1.5rem;
+        text-shadow: 0 0 12px rgba(110, 231, 183, 0.8);
+      }
+
+      .congratulations-icon {
+        display: grid;
+        width: 2rem;
+        height: 2rem;
+        flex: none;
+        place-items: center;
+        border-radius: 9999px;
+        background: #34d399;
+        color: #052e16;
+        font-size: 1.125rem;
+        animation: congratulations-check 450ms cubic-bezier(0.2, 0.8, 0.2, 1.3) both;
+      }
+
+      @keyframes congratulations-check {
+        0% {
+          opacity: 0;
+          transform: scale(0.3) rotate(-35deg);
+        }
+        80% {
+          opacity: 1;
+          transform: scale(1.15) rotate(8deg);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      @keyframes congratulations-rise {
+        0% {
+          opacity: 0;
+          transform: translate(-50%, 1.5rem) scale(0.96);
+        }
+        12%,
+        70% {
+          opacity: 1;
+          transform: translate(-50%, 0) scale(1);
+        }
+        100% {
+          opacity: 0;
+          transform: translate(-50%, -8rem) scale(0.98);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .flash-message {
+          transition: none;
+        }
+
+        .congratulations-toast {
+          animation: none;
+        }
+
+        .congratulations-icon {
+          animation: none;
+        }
+
+        .income-celebration::before,
+        .expense-celebration::before,
+        .confetti-piece,
+        .expense-flying-item,
+        .celebration-popper {
+          animation: none;
+          opacity: 0;
+        }
+      }
+
+      .finance-chat-panel {
+        position: fixed;
+        z-index: 80;
+        right: 1rem;
+        bottom: 5.5rem;
+        display: flex;
+        width: min(28rem, calc(100vw - 2rem));
+        height: min(40rem, calc(100dvh - 7rem));
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid rgba(249, 198, 211, 0.2);
+        border-radius: 1.25rem;
+        background: #1c0713;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+      }
+
+      .finance-chat-panel[hidden] {
+        display: none;
+      }
+
+      .finance-chat-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1rem;
+      }
+
+      .finance-chat-bubble {
+        max-width: 90%;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+      }
+
+      .finance-chat-confirm-field {
+        min-width: 0;
+        width: 100%;
+        border: 1px solid #642d48;
+        border-radius: 0.65rem;
+        background: #2d0d20;
+        padding: 0.55rem 0.7rem;
+        color: #fff5f7;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .finance-chat-panel,
+        .finance-chat-launcher {
+          scroll-behavior: auto;
+        }
+      }
+    </style>
+    {% block head_extra %}{% endblock %}
+  </head>
+  <body class="h-full bg-slate-950 text-slate-100">
+    <header class="border-b border-slate-800 bg-slate-900/60 backdrop-blur">
+      <div class="mx-auto max-w-6xl px-4 py-4">
+        <a href="{{ url_for('index') }}" class="text-xl font-bold tracking-tight">
+          <span class="text-brand">Paisa Gela</span> Kuthe?
+          <span class="text-slate-400">😂😥</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-6xl px-4 py-8">
+      <!-- Flash messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %} {% if
+      messages %}
+      <div class="space-y-2 mb-4">
+        {% for category, message in messages %}
+        <div
+          data-flash-message
+          data-flash-category="{{ category }}"
+          class="flash-message rounded-xl px-4 py-3 text-sm {% if category in ['success', 'expense-added', 'income-added'] %} bg-emerald-500/10 text-emerald-300 border border-emerald-400/20 {% elif category == 'error' %} bg-rose-500/10 text-rose-300 border border-rose-400/20 {% else %} bg-slate-800 text-slate-200 border border-slate-700 {% endif %}"
+          role="{% if category == 'error' %}alert{% else %}status{% endif %}"
+          aria-live="{% if category == 'error' %}assertive{% else %}polite{% endif %}"
+        >
+          {{ message }}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %} {% endwith %} {% block content %}{% endblock %}
+    </main>
+
+    <footer class="mx-auto max-w-6xl px-4 pb-8 text-xs text-slate-500">
+      Built By FirstClick Media
+    </footer>
+
+    <button id="finance-chat-launcher" type="button"
+      class="finance-chat-launcher fixed bottom-4 right-4 z-[80] rounded-full border border-brand/40 bg-brand px-5 py-3 font-semibold text-white shadow-xl hover:brightness-110"
+      aria-controls="finance-chat-panel" aria-expanded="false">
+      ✨ Ask Paisa AI
+    </button>
+    <section id="finance-chat-panel" class="finance-chat-panel" role="dialog"
+      aria-labelledby="finance-chat-title" aria-modal="false" hidden>
+      <header class="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-4 py-3">
+        <div>
+          <h2 id="finance-chat-title" class="font-semibold text-rose-100">Paisa Gela Kuthe AI 😂</h2>
+          <p class="text-xs text-slate-400">Your records stay local; your message is sent securely to Gemini.</p>
+        </div>
+        <button id="finance-chat-close" type="button" class="rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-800" aria-label="Close chat">✕</button>
+      </header>
+      <div id="finance-chat-messages" class="finance-chat-messages" aria-live="polite">
+        <div class="finance-chat-bubble mb-3 rounded-2xl rounded-tl-sm border border-slate-700 bg-slate-900 px-3 py-2 text-sm">
+          Hi! I can help record income or expenses, manage transactions after your confirmation, and answer questions using your saved records. What would you like to do?
+        </div>
+        <div id="finance-chat-options" class="mb-4 flex flex-wrap gap-2">
+          <button type="button" data-chat-prompt="I want to add an income" class="rounded-full border border-brand/40 px-3 py-2 text-xs text-rose-100 hover:bg-brand/20">Add income</button>
+          <button type="button" data-chat-prompt="I want to add an expense" class="rounded-full border border-brand/40 px-3 py-2 text-xs text-rose-100 hover:bg-brand/20">Add expense</button>
+          <button type="button" data-chat-prompt="What is my current balance?" class="rounded-full border border-brand/40 px-3 py-2 text-xs text-rose-100 hover:bg-brand/20">Check balance</button>
+        </div>
+      </div>
+      <form id="finance-chat-form" class="flex gap-2 border-t border-slate-800 bg-slate-900 p-3">
+        <label class="sr-only" for="finance-chat-input">Message Paisa Gela Kuthe AI</label>
+        <input id="finance-chat-input" type="text" maxlength="2000" autocomplete="off"
+          placeholder="Ask about your finances..." class="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-slate-100" />
+        <button id="finance-chat-send" type="submit" class="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Send</button>
+      </form>
+    </section>
+
+    <script>
+      (() => {
+        const panel = document.getElementById("finance-chat-panel");
+        const launcher = document.getElementById("finance-chat-launcher");
+        const closeButton = document.getElementById("finance-chat-close");
+        const messages = document.getElementById("finance-chat-messages");
+        const options = document.getElementById("finance-chat-options");
+        const form = document.getElementById("finance-chat-form");
+        const input = document.getElementById("finance-chat-input");
+        const sendButton = document.getElementById("finance-chat-send");
+        let busy = false;
+
+        const addBubble = (text, user) => {
+          const bubble = document.createElement("div");
+          bubble.className = `finance-chat-bubble mb-3 rounded-2xl px-3 py-2 text-sm ${user
+            ? "ml-auto rounded-tr-sm bg-brand/25 text-rose-50"
+            : "rounded-tl-sm border border-slate-700 bg-slate-900 text-slate-100"}`;
+          bubble.textContent = text;
+          messages.appendChild(bubble);
+          messages.scrollTop = messages.scrollHeight;
+          return bubble;
+        };
+
+        const setBusy = (value) => {
+          busy = value;
+          sendButton.disabled = value;
+          input.disabled = value;
+        };
+
+        const requestJson = async (url, body) => {
+          const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          const result = await response.json();
+          if (!response.ok && !result.reply && !result.error) {
+            throw new Error("The request could not be completed.");
+          }
+          return result;
+        };
+
+        const addConfirmation = (result) => {
+          const { action, details } = result;
+          addBubble("Review these details. You can edit them before confirming:", false);
+          const card = document.createElement("form");
+          card.className = "mb-4 rounded-2xl border border-brand/40 bg-slate-900 p-3 text-sm";
+          card.addEventListener("submit", (event) => event.preventDefault());
+          const heading = document.createElement("h3");
+          heading.className = "mb-3 font-semibold text-rose-100";
+          heading.textContent = `${action === "create" ? "Add" : action === "update" ? "Update" : "Delete"} ${details.transaction_type}`;
+          card.appendChild(heading);
+
+          const fields = [
+            ["description", "Description", "text"],
+            ["amount", "Amount (₹)", "number"],
+            ["category", "Category", "select"],
+            ["expense_date", "Date", "date"],
+          ];
+          fields.forEach(([key, label, type]) => {
+            const wrapper = document.createElement("label");
+            wrapper.className = "mb-2 block text-xs text-slate-300";
+            wrapper.textContent = label;
+            let control;
+            if (type === "select") {
+              control = document.createElement("select");
+              const categories = details.transaction_type === "income"
+                ? ["Salary", "Freelance", "Business", "Investment", "Gift", "Other"]
+                : ["Food", "Transport", "Rent", "Utilities", "Shopping", "Other"];
+              categories.forEach((category) => {
+                const option = document.createElement("option");
+                option.value = category;
+                option.textContent = category;
+                control.appendChild(option);
+              });
+            } else {
+              control = document.createElement("input");
+              control.type = type;
+              if (type === "number") {
+                control.min = "0.01";
+                control.step = "0.01";
+              }
+            }
+            control.name = key;
+            control.value = details[key];
+            control.required = action !== "delete";
+            control.disabled = action === "delete";
+            control.className = "finance-chat-confirm-field mt-1";
+            wrapper.appendChild(control);
+            card.appendChild(wrapper);
+          });
+
+          const buttons = document.createElement("div");
+          buttons.className = "mt-3 flex gap-2";
+          const confirm = document.createElement("button");
+          confirm.type = "button";
+          confirm.textContent = "Confirm";
+          confirm.className = "rounded-xl bg-emerald-700 px-4 py-2 font-semibold text-white hover:bg-emerald-600";
+          const cancel = document.createElement("button");
+          cancel.type = "button";
+          cancel.textContent = "Cancel";
+          cancel.className = "rounded-xl border border-slate-600 px-4 py-2 text-slate-200 hover:bg-slate-800";
+          buttons.append(confirm, cancel);
+          card.appendChild(buttons);
+          messages.appendChild(card);
+          messages.scrollTop = messages.scrollHeight;
+
+          const submitChoice = async (choice) => {
+            if (confirm.disabled || cancel.disabled) return;
+            confirm.disabled = true;
+            cancel.disabled = true;
+            try {
+              const edited = {};
+              if (action !== "delete") {
+                fields.forEach(([key]) => {
+                  edited[key] = card.elements.namedItem(key).value;
+                });
+              }
+              const response = await requestJson("/api/finance-chat/confirm", {
+                token: result.token,
+                choice,
+                details: choice === "confirm" && action !== "delete" ? edited : undefined,
+              });
+              addBubble(response.reply || response.error, false);
+              if (response.ok && choice === "confirm") {
+                window.setTimeout(() => window.location.reload(), 1200);
+              }
+            } catch (error) {
+              addBubble(error.message || "The confirmation failed. Please try again.", false);
+              confirm.disabled = false;
+              cancel.disabled = false;
+            }
+          };
+          confirm.addEventListener("click", () => submitChoice("confirm"));
+          cancel.addEventListener("click", () => submitChoice("cancel"));
+        };
+
+        const sendMessage = async (message) => {
+          if (busy || !message.trim()) return;
+          if (options) options.hidden = true;
+          addBubble(message.trim(), true);
+          setBusy(true);
+          try {
+            const result = await requestJson("/api/finance-chat", { message: message.trim() });
+            if (result.action && result.details && result.token) {
+              addConfirmation(result);
+            } else {
+              addBubble(result.reply || result.error || "I couldn't process that request.", false);
+            }
+          } catch (error) {
+            addBubble(error.message || "The chat request failed. Please try again.", false);
+          } finally {
+            setBusy(false);
+            input.focus();
+          }
+        };
+
+        launcher.addEventListener("click", () => {
+          panel.hidden = !panel.hidden;
+          launcher.setAttribute("aria-expanded", String(!panel.hidden));
+          if (!panel.hidden) input.focus();
+        });
+        closeButton.addEventListener("click", () => {
+          panel.hidden = true;
+          launcher.setAttribute("aria-expanded", "false");
+          launcher.focus();
+        });
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const message = input.value;
+          input.value = "";
+          sendMessage(message);
+        });
+        input.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") {
+            panel.hidden = true;
+            launcher.setAttribute("aria-expanded", "false");
+            launcher.focus();
+          }
+        });
+        options.querySelectorAll("[data-chat-prompt]").forEach((button) => {
+          button.addEventListener("click", () => sendMessage(button.dataset.chatPrompt));
+        });
+      })();
+    </script>
+
+    <script>
+      document.querySelectorAll("[data-flash-message]").forEach((message) => {
+        const congratulationsMessages = {
+          "expense-added": "Congratulations! Your expense was added.",
+          "income-added": "Congratulations! Your income was added.",
+        };
+        const congratulations = congratulationsMessages[message.dataset.flashCategory];
+        if (congratulations) {
+          if (message.dataset.flashCategory === "expense-added") {
+            const expenseCelebration = document.createElement("div");
+            expenseCelebration.className = "expense-celebration";
+            expenseCelebration.setAttribute("aria-hidden", "true");
+            const expenseSymbols = ["💸", "🪙", "🧾", "💸", "🪙", "🧾", "💵", "🪙"];
+            for (let index = 0; index < 24; index += 1) {
+              const item = document.createElement("span");
+              item.className = "expense-flying-item";
+              item.textContent = expenseSymbols[index % expenseSymbols.length];
+              item.style.setProperty("--expense-left", `${Math.random() * 100}%`);
+              item.style.setProperty("--expense-delay", `${Math.random() * 0.4}s`);
+              item.style.setProperty("--expense-duration", `${2.8 + Math.random() * 0.9}s`);
+              item.style.setProperty("--expense-drift", `${Math.random() * 36 - 18}vw`);
+              item.style.setProperty("--expense-cross", `${Math.random() * 44 - 22}vw`);
+              item.style.setProperty("--expense-spin", `${Math.random() * 1080 - 540}deg`);
+              expenseCelebration.appendChild(item);
+            }
+
+            document.body.appendChild(expenseCelebration);
+            window.setTimeout(() => expenseCelebration.remove(), 4200);
+          }
+
+          if (message.dataset.flashCategory === "income-added") {
+            const celebration = document.createElement("div");
+            celebration.className = "income-celebration";
+            celebration.setAttribute("aria-hidden", "true");
+            const confettiColors = ["#34d399", "#fbbf24", "#fb7185", "#a78bfa", "#ffffff"];
+            for (let index = 0; index < 72; index += 1) {
+              const piece = document.createElement("span");
+              piece.className = index % 3 === 0 ? "confetti-piece confetti-dot" : "confetti-piece";
+              piece.style.setProperty("--confetti-left", `${Math.random() * 100}%`);
+              piece.style.setProperty("--confetti-color", confettiColors[index % confettiColors.length]);
+              piece.style.setProperty("--confetti-delay", `${Math.random() * 0.45}s`);
+              piece.style.setProperty("--confetti-duration", `${2.5 + Math.random() * 0.9}s`);
+              piece.style.setProperty("--confetti-drift", `${Math.random() * 240 - 120}px`);
+              piece.style.setProperty("--confetti-spin", `${Math.random() * 1440 - 720}deg`);
+              celebration.appendChild(piece);
+            }
+
+            ["🎉", "🎊"].forEach((symbol, index) => {
+              const popper = document.createElement("span");
+              popper.className = `celebration-popper ${index === 0 ? "left" : "right"}`;
+              popper.textContent = symbol;
+              celebration.appendChild(popper);
+            });
+
+            document.body.appendChild(celebration);
+            window.setTimeout(() => celebration.remove(), 4200);
+          }
+
+          const toast = document.createElement("div");
+          toast.className = "congratulations-toast";
+          toast.setAttribute("role", "status");
+          toast.setAttribute("aria-live", "polite");
+          const icon = document.createElement("span");
+          icon.className = "congratulations-icon";
+          icon.setAttribute("aria-hidden", "true");
+          icon.textContent = "✓";
+          const text = document.createElement("span");
+          text.textContent = congratulations;
+          toast.append(icon, text);
+          document.body.appendChild(toast);
+          window.setTimeout(() => toast.remove(), 4500);
+        }
+
+        if (message.dataset.flashCategory !== "error") {
+          window.setTimeout(() => {
+            message.classList.add("is-hiding");
+            window.setTimeout(() => message.remove(), 300);
+          }, 10000);
+        }
+      });
+    </script>
+
+    {% block body_end %}{% endblock %}
+  </body>
+</html>
